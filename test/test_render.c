@@ -231,8 +231,53 @@ static void test_modes_and_geometry(void)
         CHECK(canvas[i] != fg, "peak-only: trace was drawn without trace data");
 }
 
+/* The passband overlay sits on the side of the marker the radio listens
+ * on: below it for LSB, above it for USB and DIGI (the QMX reports DIGI as
+ * MD6 and runs it on the upper sideband), centred for everything else. */
+static void overlay_extent(uint8_t mode_code, int *lo, int *hi)
+{
+    enum { W = 101, SH = 4 };
+    static uint16_t canvas[W * SH];
+    const uint16_t edge = spectrum_rgb565(255, 255, 255);
+    memset(canvas, 0, sizeof(canvas));
+    /* IF view: 512 bins over 48 kHz, marker mid-screen, 3.2 kHz filter. */
+    spectrum_draw_filter_overlay(canvas, W, SH, SPECTRUM_VIEW_IF, 1024, 48000,
+                                 3200, mode_code, W / 2,
+                                 spectrum_rgb565(0, 0, 255), edge);
+    *lo = -1;
+    *hi = -1;
+    for (int x = 0; x < W; x++)
+    {
+        if (canvas[x] == edge)
+        {
+            if (*lo < 0)
+                *lo = x;
+            *hi = x;
+        }
+    }
+}
+
+static void test_filter_overlay_side(void)
+{
+    const int marker = 101 / 2;
+    int lo, hi;
+
+    overlay_extent(1, &lo, &hi); /* LSB */
+    CHECK(hi == marker && lo < marker, "LSB: overlay %d..%d not below marker %d", lo, hi, marker);
+
+    overlay_extent(2, &lo, &hi); /* USB */
+    CHECK(lo == marker && hi > marker, "USB: overlay %d..%d not above marker %d", lo, hi, marker);
+
+    overlay_extent(6, &lo, &hi); /* DIGI */
+    CHECK(lo == marker && hi > marker, "DIGI: overlay %d..%d not above marker %d", lo, hi, marker);
+
+    overlay_extent(5, &lo, &hi); /* AM */
+    CHECK(lo < marker && hi > marker, "AM: overlay %d..%d not centred on marker %d", lo, hi, marker);
+}
+
 int main(void)
 {
+    test_filter_overlay_side();
     test_scroll_is_one_row();
     test_modes_and_geometry();
     test_level_mapping();

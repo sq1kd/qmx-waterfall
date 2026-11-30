@@ -2,13 +2,15 @@
 
 #include <stdint.h>
 
-/* QMX CAT mode codes. Only the passband side (LSB/USB) and the CW pitch sign
- * change the rendering, so the rest of the MD domain stays untyped here. */
+/* QMX CAT mode codes. Only the passband side (LSB/USB/DIGI) and the CW pitch
+ * sign change the rendering, so the rest of the MD domain stays untyped here.
+ * The QMX reports DIGI as MD6 and runs it on the upper sideband. */
 typedef enum
 {
     SPECTRUM_CAT_MODE_LSB = 1,
     SPECTRUM_CAT_MODE_USB = 2,
     SPECTRUM_CAT_MODE_CW = 3,
+    SPECTRUM_CAT_MODE_DIGI = 6,
     SPECTRUM_CAT_MODE_CW_R = 7,
 } spectrum_cat_mode_t;
 

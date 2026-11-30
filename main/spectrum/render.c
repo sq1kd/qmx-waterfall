@@ -1,6 +1,7 @@
 #include "spectrum/render.h"
 
 #include <math.h>
+#include <stdbool.h>
 #include <stddef.h>
 
 #include "spectrum/freq_map.h"
@@ -216,18 +217,19 @@ void spectrum_draw_filter_overlay(uint16_t *canvas_buf,
     float left_bin = center_bin - bw_bins * 0.5f;
     float right_bin = center_bin + bw_bins * 0.5f;
 
-    switch (mode_code)
+    bool lower_side = (mode_code == SPECTRUM_CAT_MODE_LSB);
+    bool upper_side = (mode_code == SPECTRUM_CAT_MODE_USB ||
+                       mode_code == SPECTRUM_CAT_MODE_DIGI);
+
+    if (lower_side)
     {
-    case SPECTRUM_CAT_MODE_LSB:
         left_bin = center_bin - bw_bins;
         right_bin = center_bin;
-        break;
-    case SPECTRUM_CAT_MODE_USB:
+    }
+    else if (upper_side)
+    {
         left_bin = center_bin;
         right_bin = center_bin + bw_bins;
-        break;
-    default:
-        break;
     }
 
     int left_px = bin_to_px(left_bin, disp_w, nbins);
@@ -245,12 +247,12 @@ void spectrum_draw_filter_overlay(uint16_t *canvas_buf,
     enum { FILTER_MIN_SPAN_PX = 2 };
     if (right_px - left_px < FILTER_MIN_SPAN_PX)
     {
-        if (mode_code == SPECTRUM_CAT_MODE_LSB)
+        if (lower_side)
         {
             left_px = marker_px - FILTER_MIN_SPAN_PX;
             right_px = marker_px;
         }
-        else if (mode_code == SPECTRUM_CAT_MODE_USB)
+        else if (upper_side)
         {
             left_px = marker_px;
             right_px = marker_px + FILTER_MIN_SPAN_PX;
